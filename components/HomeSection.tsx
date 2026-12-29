@@ -1,15 +1,836 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import {
+  Heart,
+  ArrowRight,
+  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  Truck,
+  ShieldCheck,
+  Clock,
+  CreditCard,
+  Star,
+  Plus,
+  Minus,
+} from 'lucide-react';
+import { Product } from '@/data/products';
+import { useStore } from '@/context/StoreContext';
+
+const formatINR = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
+
+const EXPLORE_CARDS = [
+  {
+    title: 'Explore',
+    accent: 'Lamps',
+    image: 'https://images.unsplash.com/photo-1547908068-085fb1448212?auto=format&fit=crop&w=700&q=80',
+  },
+  {
+    title: 'Explore',
+    accent: 'Vessels',
+    image: 'https://images.unsplash.com/photo-1619596660337-9a9c32f956df?auto=format&fit=crop&w=700&q=80',
+  },
+  {
+    title: 'Explore',
+    accent: 'Workspace',
+    image: '/images/exact-furniture-hero.jpg',
+  },
+  {
+    title: 'Explore',
+    accent: 'Sculptures',
+    image: 'https://images.unsplash.com/photo-1752223638233-4c9545333f89?auto=format&fit=crop&w=700&q=80',
+  },
+];
+
+const GALLERY_ITEMS = [
+  { label: 'Monolith & Origami Series', image: '/images/project-living.jpg' },
+  { label: 'Cantilevered Forms', image: '/images/project-chair.jpg' },
+  { label: 'Botanical Vessels', image: '/images/project-bonsai.jpg' },
+  { label: 'Spatial Terraces', image: '/images/project-terrace.jpg' },
+  { label: 'Studio Editions', image: '/images/luxury-feature-interior.jpg' },
+];
+
+const REVIEWS = [
+  {
+    quote:
+      'The Origami Fold Lamp transformed our studio lounge. The 0.16mm layer texture catches warm light beautifully.',
+    author: 'Aarav Mehta',
+    role: 'Principal Architect · Mumbai',
+    initials: 'AM',
+  },
+  {
+    quote:
+      'Incredible precision and fast dispatch from New Delhi. The Sculptural Vessel feels like a gallery piece.',
+    author: 'Ananya Kapoor',
+    role: 'Interior Stylist · New Delhi',
+    initials: 'AK',
+  },
+  {
+    quote:
+      'Ordered custom Katha lamps for our boutique hotel suites — every single piece arrived immaculately finished.',
+    author: 'Rohan Malhotra',
+    role: 'Hospitality Founder · Jaipur',
+    initials: 'RM',
+  },
+  {
+    quote:
+      'The Modular Desk Organiser completely elevated my daily workspace. Clean geometry and thoughtful weight.',
+    author: 'Siddharth Rao',
+    role: 'Product Designer · Bengaluru',
+    initials: 'SR',
+  },
+  {
+    quote:
+      'FormKalp’s bespoke 3D trophies gave our architecture awards a truly sculptural, unforgettable presence.',
+    author: 'Meera Nair',
+    role: 'Design Director · Kochi',
+    initials: 'MN',
+  },
+  {
+    quote:
+      'Sustainable bio-PLA with zero compromise on finish. The Monolith Fluted Lamp is a centerpiece in our home.',
+    author: 'Kabir Sethi',
+    role: 'Collector · Gurugram',
+    initials: 'KS',
+  },
+];
+
+const CATEGORY_CAROUSEL = [
+  { label: 'All Objects', image: '/images/project-living.jpg' },
+  { label: 'Origami Lamps', image: 'https://images.unsplash.com/photo-1547908068-085fb1448212?auto=format&fit=crop&w=400&q=80' },
+  { label: 'Katha Lamps', image: 'https://images.unsplash.com/photo-1652342516776-6e5fd8b871ee?auto=format&fit=crop&w=400&q=80' },
+  { label: 'Monolith Lamps', image: '/images/luxury-feature-interior.jpg' },
+  { label: 'Vessels', image: 'https://images.unsplash.com/photo-1619596660337-9a9c32f956df?auto=format&fit=crop&w=400&q=80' },
+  { label: 'Planters', image: 'https://images.unsplash.com/photo-1769738468486-3de85d2dc6b2?auto=format&fit=crop&w=400&q=80' },
+  { label: 'Bookends', image: '/images/project-terrace.jpg' },
+  { label: 'Desk Systems', image: '/images/exact-furniture-hero.jpg' },
+  { label: 'Pen Stands', image: '/images/project-chair.jpg' },
+  { label: 'Trophies', image: 'https://images.unsplash.com/photo-1752223638233-4c9545333f89?auto=format&fit=crop&w=400&q=80' },
+  { label: 'Corporate Gifts', image: '/images/hero-concept-to-reality.jpg' },
+  { label: 'Bespoke 3D', image: '/images/hero-architecture.jpg' },
+];
 
 export default function HomeSection() {
+  const {
+    products,
+    categories,
+    cart,
+    wishlist,
+    openProduct,
+    addToCart,
+    updateCartQty,
+    toggleWishlist,
+    isWishlisted,
+  } = useStore();
+  const displayCategories =
+    categories.length > 0
+      ? [{ id: 'all', title: 'All Objects', image: '/images/project-living.jpg' }, ...categories]
+      : CATEGORY_CAROUSEL.map((c) => ({ id: c.label, title: c.label, image: c.image }));
+  const gridProducts = products.slice(0, 12);
+  const carouselProducts = products;
+  const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const productCarouselRef = useRef<HTMLDivElement>(null);
+  const reviewCarouselRef = useRef<HTMLDivElement>(null);
+
+  const scrollCarousel = (dir: 'left' | 'right') => {
+    if (!carouselRef.current) return;
+    carouselRef.current.scrollBy({
+      left: dir === 'left' ? -320 : 320,
+      behavior: 'smooth',
+    });
+  };
+
+  const scrollProductCarousel = (dir: 'left' | 'right') => {
+    if (!productCarouselRef.current) return;
+    productCarouselRef.current.scrollBy({
+      left: dir === 'left' ? -360 : 360,
+      behavior: 'smooth',
+    });
+  };
+
+  const scrollReviewCarousel = (dir: 'left' | 'right') => {
+    if (!reviewCarouselRef.current) return;
+    reviewCarouselRef.current.scrollBy({
+      left: dir === 'left' ? -360 : 360,
+      behavior: 'smooth',
+    });
+  };
+
+  const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
+    e.stopPropagation();
+    const defaultColor = product.colors[0] || {
+      name: 'Standard',
+      hex: '#163832',
+      finish: 'Standard',
+      priceDelta: 0,
+    };
+    const defaultSize = product.sizes[0] || {
+      name: 'Standard',
+      dimensions: 'Standard',
+      priceDelta: 0,
+    };
+    const price =
+      product.basePrice + (defaultColor?.priceDelta || 0) + (defaultSize?.priceDelta || 0);
+    addToCart({
+      productId: product.id,
+      name: product.name,
+      code: product.code,
+      image: product.image,
+      colorName: defaultColor.name,
+      colorHex: defaultColor.hex,
+      sizeName: defaultSize.name,
+      sizeDimensions: defaultSize.dimensions,
+      unitPrice: price,
+      qty: 1,
+    });
+  };
+
+  const renderProductCard = (product: Product, keyPrefix: string, extraClassName = '') => {
+    const wished = isWishlisted(product.id);
+    const cartEntry = cart.find((item) => item.productId === product.id);
+    const cardQty = cart
+      .filter((item) => item.productId === product.id)
+      .reduce((sum, item) => sum + item.qty, 0);
+
+    return (
+      <article
+        key={`${keyPrefix}-${product.id}`}
+        onClick={() => openProduct(product.id)}
+        className={`group cursor-pointer rounded-2xl border border-[#8EB69B]/35 bg-white hover:border-[#163832] transition-all duration-300 overflow-hidden flex flex-col shadow-[0_4px_20px_rgba(5,31,32,0.04)] hover:shadow-[0_18px_40px_rgba(5,31,32,0.11)] hover:-translate-y-1 ${extraClassName}`}
+      >
+        <div className="relative aspect-[4/4] bg-[#F4F7F4] overflow-hidden">
+          <img
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+            className="w-full h-full object-cover group-hover:scale-105 transition duration-700 ease-out"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#051F20]/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none" />
+
+          {/* Square Glass Wishlist Button */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleWishlist(product.id, product.name);
+            }}
+            aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}
+            className={`absolute top-3 right-3 w-10 h-10 rounded-xl flex items-center justify-center backdrop-blur-md border transition-all duration-200 ${
+              wished
+                ? 'bg-[#163832]/85 border-[#163832] text-white shadow-md'
+                : 'bg-white/35 border-white/55 text-[#051F20] hover:bg-white/60 shadow-sm'
+            }`}
+          >
+            <Heart size={16} className={wished ? 'fill-white' : ''} />
+          </button>
+        </div>
+
+        <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <h3
+              className="text-base font-semibold leading-snug line-clamp-2"
+              style={{ color: '#051F20', WebkitTextFillColor: '#051F20' }}
+            >
+              {product.name}
+            </h3>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#235347] shrink-0 pt-0.5">
+              <Star size={12} className="fill-[#163832] text-[#163832]" />
+              {product.rating.toFixed(1)}
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="text-lg font-semibold text-[#051F20] tabular-nums">
+              {formatINR(product.basePrice)}
+            </div>
+
+            {cartEntry && cardQty > 0 ? (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{ height: '42px', minHeight: '42px' }}
+                className="w-full rounded-xl bg-[#051F20] text-white flex items-center justify-between px-2 fk-added-pop"
+              >
+                <button
+                  type="button"
+                  onClick={() => updateCartQty(cartEntry.key, -1)}
+                  aria-label={`Decrease quantity of ${product.name}`}
+                  style={{ height: '32px', minHeight: '32px' }}
+                  className="w-8 rounded-lg hover:bg-white/15 flex items-center justify-center transition"
+                >
+                  <Minus size={14} />
+                </button>
+                <span className="text-sm font-semibold tabular-nums">{cardQty}</span>
+                <button
+                  type="button"
+                  onClick={() => updateCartQty(cartEntry.key, 1)}
+                  aria-label={`Increase quantity of ${product.name}`}
+                  style={{ height: '32px', minHeight: '32px' }}
+                  className="w-8 rounded-lg hover:bg-white/15 flex items-center justify-center transition"
+                >
+                  <Plus size={14} />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => handleQuickAdd(e, product)}
+                style={{ height: '42px', minHeight: '42px' }}
+                className="w-full rounded-xl bg-[#163832] hover:bg-[#0B2B26] text-white text-xs font-semibold transition-all duration-200 inline-flex items-center justify-center active:scale-95"
+              >
+                Add to Cart
+              </button>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  };
+
   return (
-    <div
-      className="combined-page active"
-      id="home"
-      dangerouslySetInnerHTML={{
-        __html: "\n<!-- ==========================================================================\n     HERO SECTION: Full-Bleed 100vh Single Image Background + Centered Display\n     ========================================================================== -->\n<section class=\"fk-centered-hero-section\" id=\"home-hero\">\n  <div class=\"fk-centered-hero-card\">\n    <video class=\"fk-centered-hero-video\" autoplay=\"\" muted=\"\" loop=\"\" playsinline=\"\" preload=\"auto\">\n      <source src=\"/videos/hero-video.mp4\" type=\"video/mp4\" />\n    </video>\n\n    <div class=\"fk-centered-hero-inner\">\n      <div class=\"fk-centered-hero-content\">\n        <h1 class=\"fk-centered-hero-title\">\n          Shape Your Next<br>\n          Architectural Form\n        </h1>\n\n        <p class=\"fk-centered-hero-subtitle\">\n          Discover the precision of computational architecture and 3D fabrication.<br>\n          Explore FormLab CAD, analyze site contours, and craft bespoke forms with ease.\n        </p>\n\n        <div class=\"fk-centered-hero-cta-wrap\">\n          <a class=\"fk-centered-hero-btn\" href=\"#formlab\" data-open-page=\"formlab\">\n            <span>Explore FormLab</span>\n            <span class=\"fk-centered-btn-arrow\">→</span>\n          </a>\n        </div>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- ==========================================================================\n     SECTION 2: \"— WHO WE ARE\" & 2x2 Bento Metric Grid\n     ========================================================================== -->\n<section class=\"fk-whoweare-stage wrap\" id=\"who-we-are\">\n  <div class=\"fk-whoweare-grid\">\n    <!-- Left Column: Story, Title & Pill CTA -->\n    <div class=\"fk-whoweare-col-story\" data-aos=\"fade-up\" data-aos-duration=\"800\">\n      <div class=\"fk-kicker-line\">\n        <span class=\"fk-kicker-dash\">—</span>\n        <span class=\"fk-kicker-txt\">WHO WE ARE</span>\n      </div>\n\n      <h2 class=\"fk-editorial-title\">\n        We create things<br>that matter\n      </h2>\n\n      <p class=\"fk-editorial-lead\">\n        FormKalp unites residential &amp; commercial architecture, 0.16mm 3D printed products, and browser-based 3D modeling software into one computational design studio.\n      </p>\n\n      <div class=\"fk-editorial-cta\">\n        <a class=\"fk-pill-btn-dark\" href=\"#manifesto\" data-open-page=\"manifesto\">\n          <span>More About</span>\n          <span class=\"fk-arrow\">→</span>\n        </a>\n      </div>\n    </div>\n\n    <!-- Right Column: 2x2 Asymmetric Bento Metric Grid (with Inverted Dark Hero Card) -->\n    <div class=\"fk-bento-metrics-col\" data-aos=\"fade-up\" data-aos-duration=\"800\" data-aos-delay=\"100\">\n      <div class=\"fk-metrics-2x2\">\n        <!-- Metric Card 1: 24 Years Experience -->\n        <div class=\"fk-metric-card\" data-aos=\"zoom-in\" data-aos-duration=\"600\" data-aos-delay=\"50\">\n          <div class=\"fk-metric-head\">\n            <span class=\"fk-metric-icon\">⌂</span>\n          </div>\n          <div class=\"fk-metric-body\">\n            <span class=\"fk-metric-num\">24</span>\n            <p class=\"fk-metric-desc\">Years of experience in homes, interiors &amp; computational design</p>\n          </div>\n        </div>\n\n        <!-- Metric Card 2: 1400+ Projects (Inverted Dark Hero Card!) -->\n        <div class=\"fk-metric-card fk-metric-dark-card\" data-aos=\"zoom-in\" data-aos-duration=\"600\" data-aos-delay=\"150\">\n          <div class=\"fk-metric-head\">\n            <span class=\"fk-metric-icon\">⬡</span>\n          </div>\n          <div class=\"fk-metric-body\">\n            <span class=\"fk-metric-num\">1400+</span>\n            <p class=\"fk-metric-desc\">Architectural homes, 3D printed products &amp; CAD forms delivered</p>\n          </div>\n        </div>\n\n        <!-- Metric Card 3: 100+ Experts -->\n        <div class=\"fk-metric-card\" data-aos=\"zoom-in\" data-aos-duration=\"600\" data-aos-delay=\"250\">\n          <div class=\"fk-metric-head\">\n            <span class=\"fk-metric-icon\">👥</span>\n          </div>\n          <div class=\"fk-metric-body\">\n            <span class=\"fk-metric-num\">100+</span>\n            <p class=\"fk-metric-desc\">Architects, 3D fabrication engineers &amp; software creators</p>\n          </div>\n        </div>\n\n        <!-- Metric Card 4: 12 Awards -->\n        <div class=\"fk-metric-card\" data-aos=\"zoom-in\" data-aos-duration=\"600\" data-aos-delay=\"350\">\n          <div class=\"fk-metric-head\">\n            <span class=\"fk-metric-icon\">🏆</span>\n          </div>\n          <div class=\"fk-metric-body\">\n            <span class=\"fk-metric-num\">12</span>\n            <p class=\"fk-metric-desc\">Awards for excellence in architecture &amp; 3D innovation</p>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- ==========================================================================\n     SERVICES SECTION: Architecture, 3D Printed Products & 3D Modeling Software\n     ========================================================================== -->\n<section class=\"fk-services-stage wrap\" id=\"services\">\n  <div class=\"fk-services-head\" data-aos=\"fade-up\" data-aos-duration=\"700\">\n    <div class=\"fk-kicker-line\">\n      <span class=\"fk-kicker-dash\">—</span>\n      <span class=\"fk-kicker-txt\">OUR SERVICES</span>\n    </div>\n    <div class=\"fk-services-head-row\">\n      <h2 class=\"fk-editorial-title\">Three Disciplines.<br>One Studio.</h2>\n      <p class=\"fk-editorial-lead\" style=\"margin:0;\">From custom residential homes and architectural spaces to precision 3D printed products and in-browser 3D modeling software.</p>\n    </div>\n  </div>\n\n  <div class=\"fk-services-3col\">\n    <a class=\"fk-service-card\" href=\"#lazy-rchitect\" data-open-page=\"lazy-rchitect\" data-aos=\"fade-up\" data-aos-duration=\"700\" data-aos-delay=\"50\">\n      <div class=\"fk-service-top\">\n        <span class=\"fk-service-num\">01</span>\n        <span class=\"fk-service-ico\">🏛</span>\n      </div>\n      <h3 class=\"fk-service-title\">Architecture</h3>\n      <p class=\"fk-service-desc\">Custom homes, modern villas, pavilions, and bespoke interior spaces designed from concept to built reality.</p>\n      <span class=\"fk-service-link\">Explore Architecture ↗</span>\n    </a>\n\n    <a class=\"fk-service-card\" href=\"#products\" data-open-page=\"products\" data-aos=\"fade-up\" data-aos-duration=\"700\" data-aos-delay=\"140\">\n      <div class=\"fk-service-top\">\n        <span class=\"fk-service-num\">02</span>\n        <span class=\"fk-service-ico\">💡</span>\n      </div>\n      <h3 class=\"fk-service-title\">3D Printed Products</h3>\n      <p class=\"fk-service-desc\">Personalised Katha lithophane lamps, architectural scale models, and precision 0.16mm fabricated decor.</p>\n      <span class=\"fk-service-link\">Explore 3D Products ↗</span>\n    </a>\n\n    <a class=\"fk-service-card fk-service-card-accent\" href=\"#formlab\" data-open-page=\"formlab\" data-open-tab=\"studio\" data-aos=\"fade-up\" data-aos-duration=\"700\" data-aos-delay=\"230\">\n      <div class=\"fk-service-top\">\n        <span class=\"fk-service-num\">03</span>\n        <span class=\"fk-service-ico\">⬡</span>\n      </div>\n      <h3 class=\"fk-service-title\">3D Modeling Software</h3>\n      <p class=\"fk-service-desc\">Browser-based 3D CAD studio, terrain contour survey intelligence, and parametric form-making tools in FormLab.</p>\n      <span class=\"fk-service-link\">Launch 3D Software ↗</span>\n    </a>\n  </div>\n</section>\n\n<!-- ==========================================================================\n     SECTION 3: \"— WHY US? / HIGHEST STANDARDS\" & ARCHITECTURE GALLERY\n     ========================================================================== -->\n<section class=\"fk-standards-stage wrap\" id=\"works\">\n  <div class=\"fk-standards-header-grid\">\n    <!-- Subhead 1: Highest Standards -->\n    <div class=\"fk-standards-col\" data-aos=\"fade-up\" data-aos-duration=\"700\">\n      <div class=\"fk-kicker-line\">\n        <span class=\"fk-kicker-dash\">—</span>\n        <span class=\"fk-kicker-txt\">WHY US?</span>\n      </div>\n      <h3 class=\"fk-sub-editorial-title\">We conduct all projects to the highest standards</h3>\n      <p class=\"fk-standards-copy\">\n        Every home, 3D printed object, and digital modeling workflow is engineered for structural clarity, precision fabrication, and effortless usability.\n      </p>\n      <a class=\"fk-pill-btn-dark-sm\" href=\"#products\" data-open-page=\"products\">\n        <span>Explore 3D Products</span>\n        <span class=\"fk-arrow\">→</span>\n      </a>\n    </div>\n\n    <!-- Subhead 2: Architecture & Interior -->\n    <div class=\"fk-standards-col\" data-aos=\"fade-up\" data-aos-duration=\"700\" data-aos-delay=\"100\">\n      <div class=\"fk-kicker-line\">\n        <span class=\"fk-kicker-dash\">—</span>\n        <span class=\"fk-kicker-txt\">SELECTED WORKS</span>\n      </div>\n      <h3 class=\"fk-sub-editorial-title\">Architecture, Products &amp; Software</h3>\n      <p class=\"fk-standards-copy\">\n        Explore our residential architecture, 3D printed collections, and interactive FormLab modeling software built for modern creators.\n      </p>\n      <a class=\"fk-pill-btn-outline-sm\" href=\"#lazy-rchitect\" data-open-page=\"lazy-rchitect\">\n        <span>View Portfolio ↗</span>\n      </a>\n    </div>\n  </div>\n\n  <!-- Editorial Visual Gallery Grid -->\n  <div class=\"fk-editorial-gallery-grid\" data-aos=\"fade-up\" data-aos-duration=\"800\">\n    <div class=\"fk-gal-item fk-gal-item-1\" style=\"background-image: url('/images/project-chair.jpg');\">\n      <div class=\"fk-gal-overlay\">\n        <span class=\"fk-gal-tag\">ARCHITECTURE</span>\n        <strong class=\"fk-gal-title\">Modern Homes &amp; Interiors</strong>\n      </div>\n    </div>\n    <div class=\"fk-gal-item fk-gal-item-2\" style=\"background-image: url('/images/project-living.jpg');\">\n      <div class=\"fk-gal-overlay\">\n        <span class=\"fk-gal-tag\">RESIDENTIAL DESIGN</span>\n        <strong class=\"fk-gal-title\">Cantilevered Villas &amp; Spaces</strong>\n      </div>\n    </div>\n    <div class=\"fk-gal-item fk-gal-item-3\" style=\"background-image: url('/images/project-bonsai.jpg');\">\n      <div class=\"fk-gal-overlay\">\n        <span class=\"fk-gal-tag\">3D PRINTED PRODUCTS</span>\n        <strong class=\"fk-gal-title\">Katha Lamps &amp; Precision Models</strong>\n      </div>\n    </div>\n    <div class=\"fk-gal-item fk-gal-item-4\" style=\"background-image: url('/images/project-terrace.jpg');\">\n      <div class=\"fk-gal-overlay\">\n        <span class=\"fk-gal-tag\">3D MODELING SOFTWARE</span>\n        <strong class=\"fk-gal-title\">FormLab CAD &amp; Contour Tools</strong>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- ==========================================================================\n     SECTION 4: Wide Panoramic Banner (\"Your Dream Space, Crafted Today!\")\n     ========================================================================== -->\n<section class=\"fk-panoramic-feature-stage wrap\" id=\"dream-space\">\n  <div class=\"fk-panoramic-frame\" data-aos=\"zoom-in\" data-aos-duration=\"800\">\n    <div class=\"fk-panoramic-bg\" style=\"background-image: url('/images/luxury-feature-interior.jpg');\"></div>\n    <div class=\"fk-panoramic-overlay\"></div>\n\n    <div class=\"fk-panoramic-content\">\n      <div class=\"fk-panoramic-left\" data-aos=\"fade-up\" data-aos-duration=\"700\">\n        <h2 class=\"fk-panoramic-title\">\n          Your Dream Space,<br>Crafted Today!\n        </h2>\n        <p class=\"fk-panoramic-desc\">\n          We encourage clients to actively participate in discussions, share their ideas, preferences, and feedback.\n        </p>\n      </div>\n\n      <div class=\"fk-panoramic-right\" data-aos=\"fade-up\" data-aos-duration=\"700\" data-aos-delay=\"100\">\n        <a class=\"fk-pill-btn-white\" href=\"#contact\">\n          <span>Get In Touch</span>\n          <span class=\"fk-arrow\">→</span>\n        </a>\n        <a class=\"fk-pill-btn-glass\" href=\"tel:+9198200FORMK\">\n          <span>Call Us: +91 98200 FORMK</span>\n        </a>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- ==========================================================================\n     SECTION 5: \"What Clients Love About Us\" (Editorial Testimonial)\n     ========================================================================== -->\n<section class=\"fk-testimonial-stage wrap\" id=\"testimonials\">\n  <div class=\"fk-testimonial-header\" data-aos=\"fade-up\" data-aos-duration=\"700\">\n    <div class=\"fk-kicker-line\">\n      <span class=\"fk-kicker-dash\">—</span>\n      <span class=\"fk-kicker-txt\">WHAT CLIENTS SAY</span>\n    </div>\n    <div class=\"fk-testimonial-head-row\">\n      <h2 class=\"fk-editorial-title\">\n        What Clients Love<br>About Us\n      </h2>\n      <p class=\"fk-testimonial-head-copy\">\n        Real stories of success, satisfaction, and seamless collaboration that make us the trusted choice for professionals worldwide.\n      </p>\n    </div>\n  </div>\n\n  <div class=\"fk-testimonial-card\" data-aos=\"fade-up\" data-aos-duration=\"800\">\n    <div class=\"fk-reviewer-portrait-wrap\">\n      <img src=\"/images/reviewer-portrait.jpg\" alt=\"Architect Aarav Mehta\" class=\"fk-reviewer-photo\" />\n      <div class=\"fk-reviewer-verified\">\n        <span>✦ Verified Architect</span>\n      </div>\n    </div>\n\n    <div class=\"fk-quote-block\">\n      <span class=\"fk-quote-mark\">“</span>\n      <blockquote class=\"fk-quote-text\">\n        From the first consultation to the final reveal, the team truly brought our vision to life. The attention to detail and geometric precision was exceptional.\n      </blockquote>\n      <div class=\"fk-quote-author\">\n        <strong>Aarav Mehta</strong>\n        <span>Principal Architect · Studio Form &amp; Living</span>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- ==========================================================================\n     SECTION 6: Modern Luxury Frosted Contact Section\n     ========================================================================== -->\n<section class=\"fk-contact-stage wrap\" id=\"contact\">\n  <div class=\"fk-contact-card\" data-aos=\"fade-up\" data-aos-duration=\"700\">\n    <div class=\"fk-contact-card-grid\">\n      <!-- Left Column: Studio Telemetry & Coordinates -->\n      <div class=\"fk-contact-col-info\" data-aos=\"fade-right\" data-aos-duration=\"750\">\n        <div class=\"fk-contact-kicker-row\">\n          <span class=\"fk-contact-kicker-dash\">—</span>\n          <span class=\"fk-contact-kicker-tag\">DIRECT ARCHITECTURAL DISPATCH</span>\n        </div>\n\n        <h2 class=\"fk-contact-hero-h2\">\n          Let’s shape<br>what’s next<span class=\"fk-contact-dot\">.</span>\n        </h2>\n\n        <p class=\"fk-contact-subhead\">\n          Have a residential architecture brief, 3D printed product commission, or 3D modeling software inquiry? Connect directly with our studio.\n        </p>\n\n        <!-- Studio Telemetry Metadata Cards -->\n        <div class=\"fk-contact-metadata-stack\">\n          <a class=\"fk-contact-meta-card\" href=\"mailto:studio@formkalp.com\" target=\"_blank\" rel=\"noopener noreferrer\" data-aos=\"fade-up\" data-aos-duration=\"600\" data-aos-delay=\"80\">\n            <div class=\"fk-meta-icon\">✉</div>\n            <div class=\"fk-meta-text\">\n              <span class=\"fk-meta-lbl\">STUDIO DISPATCH</span>\n              <strong class=\"fk-meta-val\">studio@formkalp.com</strong>\n            </div>\n            <span class=\"fk-meta-arrow\">↗</span>\n          </a>\n\n          <div class=\"fk-contact-meta-card\" data-aos=\"fade-up\" data-aos-duration=\"600\" data-aos-delay=\"160\">\n            <div class=\"fk-meta-icon\">📍</div>\n            <div class=\"fk-meta-text\">\n              <span class=\"fk-meta-lbl\">STUDIO &amp; FABRICATION LAB</span>\n              <strong class=\"fk-meta-val\">New Delhi, India</strong>\n            </div>\n          </div>\n\n          <div class=\"fk-contact-meta-card\" data-aos=\"fade-up\" data-aos-duration=\"600\" data-aos-delay=\"240\">\n            <div class=\"fk-meta-icon\">⚡</div>\n            <div class=\"fk-meta-text\">\n              <span class=\"fk-meta-lbl\">RESPONSE WINDOW</span>\n              <strong class=\"fk-meta-val\">&lt; 24 Hours · Mon–Sat</strong>\n            </div>\n          </div>\n        </div>\n\n        <!-- Domain Pills -->\n        <div class=\"fk-contact-disciplines\" data-aos=\"fade-up\" data-aos-duration=\"600\" data-aos-delay=\"300\">\n          <span class=\"fk-disc-label\">OUR SERVICES:</span>\n          <div class=\"fk-disc-chips\">\n            <span class=\"fk-disc-chip\">🏛 Architecture &amp; Homes</span>\n            <span class=\"fk-disc-chip\">💡 3D Printed Products</span>\n            <span class=\"fk-disc-chip\">⬡ 3D Modeling Software</span>\n          </div>\n        </div>\n      </div>\n\n      <!-- Right Column: Clean Commission Brief Form -->\n      <div class=\"fk-contact-col-form\" data-aos=\"fade-left\" data-aos-duration=\"750\" data-aos-delay=\"120\">\n        <div class=\"fk-form-hud-header\">\n          <span class=\"fk-form-hud-title\">COMMISSION BRIEF / STAGE 01</span>\n          <span class=\"fk-form-hud-badge\">Direct Studio Dispatch</span>\n        </div>\n\n        <form class=\"fk-contact-glass-form\" id=\"enquiryForm\">\n          <div class=\"fk-form-row\">\n            <div class=\"fk-form-group\">\n              <label for=\"enquiryName\">YOUR NAME <span class=\"fk-form-req\">*</span></label>\n              <div class=\"fk-input-shell\">\n                <input autocomplete=\"name\" id=\"enquiryName\" maxlength=\"100\" name=\"name\" placeholder=\"Ar. Rahul Sharma\" required=\"\" type=\"text\" />\n              </div>\n            </div>\n\n            <div class=\"fk-form-group\">\n              <label for=\"enquiryEmail\">EMAIL ADDRESS <span class=\"fk-form-req\">*</span></label>\n              <div class=\"fk-input-shell\">\n                <input autocomplete=\"email\" id=\"enquiryEmail\" maxlength=\"160\" name=\"email\" placeholder=\"rahul@domain.com\" required=\"\" type=\"email\" />\n              </div>\n            </div>\n          </div>\n\n          <div class=\"fk-form-group\">\n            <label for=\"enquiryArea\">WHAT WOULD YOU LIKE TO DISCUSS? <span class=\"fk-form-req\">*</span></label>\n            <div class=\"fk-input-shell fk-select-shell\">\n              <select id=\"enquiryArea\" name=\"project\" required=\"\">\n                <option value=\"\" disabled=\"\" selected=\"\">Select an area of collaboration</option>\n                <option value=\"Architecture — Homes &amp; Interiors\">Architecture — Homes, Villas &amp; Interiors</option>\n                <option value=\"3D Printed Products — Katha &amp; Custom\">3D Printed Products — Katha Lamps &amp; Models</option>\n                <option value=\"3D Modeling Software — FormLab\">3D Modeling Software — FormLab CAD &amp; Contours</option>\n                <option value=\"Collaboration / Other\">Collaboration / General Inquiry</option>\n              </select>\n              <svg class=\"fk-select-chevron\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><path d=\"M6 9l6 6 6-6\"/></svg>\n            </div>\n          </div>\n\n          <div class=\"fk-form-group\">\n            <label for=\"enquiryMessage\">A LITTLE ABOUT YOUR PROJECT <span class=\"fk-form-req\">*</span></label>\n            <div class=\"fk-input-shell\">\n              <textarea id=\"enquiryMessage\" maxlength=\"3000\" name=\"message\" placeholder=\"Describe your site, project scale, design brief, or timeline...\" required=\"\" rows=\"4\"></textarea>\n            </div>\n          </div>\n\n          <div class=\"fk-form-actions\" data-aos=\"fade-up\" data-aos-duration=\"600\" data-aos-delay=\"200\">\n            <button class=\"fk-contact-btn-submit\" type=\"submit\">\n              <span>PREPARE ENQUIRY</span>\n              <span class=\"fk-btn-ico\">↗</span>\n            </button>\n            <div class=\"fk-form-meta-note\">\n              <span class=\"fk-note-dot\"></span>\n              <span id=\"formNote\" role=\"status\" aria-live=\"polite\">Directly opens your email app with prepared metadata.</span>\n            </div>\n          </div>\n        </form>\n      </div>\n    </div>\n  </div>\n</section>\n\n\n"
-      }}
-    />
+    <div className="combined-page active bg-white text-[#051F20]" id="home">
+      {/* 1. HERO BANNER (Full Width, Image Only, No Text, No CTA) */}
+      <section className="w-full pt-[66px] pb-6" id="home-hero">
+        <div className="relative w-full overflow-hidden min-h-[460px] sm:min-h-[580px]">
+          <img
+            src="/images/hero-banner.jpg"
+            alt="FormKalp Hero"
+            className="w-full h-[460px] sm:h-[580px] object-cover object-center block"
+          />
+        </div>
+      </section>
+
+      {/* 1B. CATEGORY CAROUSEL + TRUST STRIP (Bottom of Hero) */}
+      <section className="pb-10 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        {/* Carousel */}
+        <div className="relative flex items-center">
+          <button
+            type="button"
+            onClick={() => scrollCarousel('left')}
+            aria-label="Scroll categories left"
+            className="hidden sm:flex absolute -left-3 z-10 w-10 h-10 rounded-full bg-white border border-[#8EB69B]/50 shadow-md items-center justify-center text-[#051F20] hover:bg-[#DAF1DE] transition"
+          >
+            <ChevronLeft size={18} />
+          </button>
+
+          <div
+            ref={carouselRef}
+            className="flex items-start gap-4 sm:gap-5 overflow-x-auto scroll-smooth py-3 px-1 w-full no-scrollbar"
+          >
+            {displayCategories.map((cat) => (
+              <a
+                key={cat.id}
+                href="#products"
+                data-open-page="products"
+                className="group shrink-0 flex flex-col items-center gap-2.5 w-[96px] sm:w-[108px] text-center no-underline"
+              >
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#F7FBF8] border border-[#8EB69B]/35 group-hover:border-[#163832] group-hover:shadow-md overflow-hidden p-1.5 transition">
+                  <img
+                    src={cat.image}
+                    alt={cat.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover rounded-xl group-hover:scale-105 transition duration-500"
+                  />
+                </div>
+                <span className="text-xs font-medium text-[#051F20] group-hover:text-[#163832] leading-tight">
+                  {cat.title}
+                </span>
+              </a>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => scrollCarousel('right')}
+            aria-label="Scroll categories right"
+            className="hidden sm:flex absolute -right-3 z-10 w-10 h-10 rounded-full bg-white border border-[#8EB69B]/50 shadow-md items-center justify-center text-[#051F20] hover:bg-[#DAF1DE] transition"
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+
+        {/* 4-Column Trust Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-5">
+          <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#8EB69B]/35 shadow-[0_2px_12px_rgba(5,31,32,0.03)]">
+            <div className="w-10 h-10 rounded-xl bg-[#DAF1DE] text-[#163832] flex items-center justify-center shrink-0">
+              <Truck size={18} />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-[#051F20]">Studio Dispatch</div>
+              <div className="text-[11px] text-[#235347]">Crafted in New Delhi</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#8EB69B]/35 shadow-[0_2px_12px_rgba(5,31,32,0.03)]">
+            <div className="w-10 h-10 rounded-xl bg-[#DAF1DE] text-[#163832] flex items-center justify-center shrink-0">
+              <ShieldCheck size={18} />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-[#051F20]">0.16mm Precision</div>
+              <div className="text-[11px] text-[#235347]">Certified bio-polymer craft</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#8EB69B]/35 shadow-[0_2px_12px_rgba(5,31,32,0.03)]">
+            <div className="w-10 h-10 rounded-xl bg-[#DAF1DE] text-[#163832] flex items-center justify-center shrink-0">
+              <Clock size={18} />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-[#051F20]">5-Day Delivery</div>
+              <div className="text-[11px] text-[#235347]">Insured pan-India shipping</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#8EB69B]/35 shadow-[0_2px_12px_rgba(5,31,32,0.03)]">
+            <div className="w-10 h-10 rounded-xl bg-[#DAF1DE] text-[#163832] flex items-center justify-center shrink-0">
+              <CreditCard size={18} />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-[#051F20]">Secure Payment</div>
+              <div className="text-[11px] text-[#235347]">UPI, Cards &amp; Studio Invoice</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. BESTSELLING PRODUCTS GRID */}
+      <section className="py-10 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+          <div>
+            <p
+              className="text-xs sm:text-sm font-medium mb-1"
+              style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+            >
+              Studio Essentials · Planet-Friendly
+            </p>
+            <h2
+              className="text-2xl sm:text-3xl font-semibold tracking-tight"
+              style={{ color: '#051F20', WebkitTextFillColor: '#051F20' }}
+            >
+              Bestselling <Sparkles size={18} className="inline text-[#163832] mx-1" />{' '}
+              <span
+                className="italic font-serif font-normal"
+                style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+              >
+                Products
+              </span>
+            </h2>
+          </div>
+
+          <a
+            href="#products"
+            data-open-page="products"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#163832] hover:text-[#051F20] transition"
+          >
+            <span>More products</span>
+            <ArrowRight size={15} />
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {gridProducts.map((product) => renderProductCard(product, 'grid'))}
+        </div>
+      </section>
+
+      {/* 2B. PRODUCT CAROUSEL */}
+      <section className="py-10 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        <div className="flex items-end justify-between gap-4 mb-6">
+          <div>
+            <p
+              className="text-xs sm:text-sm font-medium mb-1"
+              style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+            >
+              Curated Studio Lineup
+            </p>
+            <h2
+              className="text-2xl sm:text-3xl font-semibold tracking-tight"
+              style={{ color: '#051F20', WebkitTextFillColor: '#051F20' }}
+            >
+              Featured{' '}
+              <span
+                className="italic font-serif font-normal"
+                style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+              >
+                Carousel
+              </span>
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scrollProductCarousel('left')}
+              aria-label="Scroll products left"
+              className="w-10 h-10 rounded-full bg-white border border-[#8EB69B]/50 shadow-sm flex items-center justify-center text-[#051F20] hover:bg-[#DAF1DE] transition"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollProductCarousel('right')}
+              aria-label="Scroll products right"
+              className="w-10 h-10 rounded-full bg-white border border-[#8EB69B]/50 shadow-sm flex items-center justify-center text-[#051F20] hover:bg-[#DAF1DE] transition"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div
+          ref={productCarouselRef}
+          className="flex gap-5 overflow-x-auto scroll-smooth pb-4 no-scrollbar"
+        >
+          {carouselProducts.map((product) =>
+            renderProductCard(product, 'carousel', 'shrink-0 w-[270px] sm:w-[295px]')
+          )}
+        </div>
+      </section>
+
+      {/* 2C. WISHLIST SECTION */}
+      <section id="wishlist-section" className="py-10 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        <div className="rounded-3xl bg-[#F7FBF8] border border-[#DAF1DE] p-6 sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+              <p
+                className="text-xs sm:text-sm font-medium mb-1"
+                style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+              >
+                Saved For Later
+              </p>
+              <h2
+                className="text-2xl sm:text-3xl font-semibold tracking-tight"
+                style={{ color: '#051F20', WebkitTextFillColor: '#051F20' }}
+              >
+                Your{' '}
+                <span
+                  className="italic font-serif font-normal"
+                  style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+                >
+                  Wishlist
+                </span>{' '}
+                ({wishlistedProducts.length})
+              </h2>
+            </div>
+          </div>
+
+          {wishlistedProducts.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-[#8EB69B]/35 p-8 text-center space-y-2">
+              <Heart size={28} className="mx-auto text-[#8EB69B]" />
+              <p className="text-sm text-[#235347]">
+                No objects saved yet. Tap the heart icon on any product card to add it to your
+                Wishlist.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {wishlistedProducts.map((product) => renderProductCard(product, 'wishlist'))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 3. EXPLORE 4 CATEGORY CARDS */}
+      <section className="py-10 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          {EXPLORE_CARDS.map((card) => (
+            <a
+              key={card.accent}
+              href="#products"
+              data-open-page="products"
+              className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-[#8EB69B]/40 shadow-md"
+            >
+              <img
+                src={card.image}
+                alt={`${card.title} ${card.accent}`}
+                loading="lazy"
+                className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#051F20]/85 via-[#051F20]/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-5 flex flex-col items-center text-center gap-2.5">
+                <div className="text-white text-base sm:text-lg font-medium leading-tight">
+                  {card.title}{' '}
+                  <span className="italic font-serif font-normal text-[#DAF1DE]">
+                    {card.accent}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-white text-[#051F20] text-xs font-semibold group-hover:bg-[#DAF1DE] transition">
+                  Shop →
+                </span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. SPLIT FEATURE 1: BEST SELLERS (Left Text / Right Image) */}
+      <section className="py-10 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <h2
+              className="text-3xl sm:text-4xl font-semibold tracking-tight"
+              style={{ color: '#051F20', WebkitTextFillColor: '#051F20' }}
+            >
+              Best{' '}
+              <span
+                className="italic font-serif font-normal"
+                style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+              >
+                sellers
+              </span>
+            </h2>
+            <p
+              className="text-sm sm:text-base leading-relaxed max-w-md"
+              style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+            >
+              Sculpted ambient luminaires and architectural vessels crafted at 0.16mm layer
+              precision — a balanced blend of computational geometry and warm tactile presence.
+            </p>
+            <div className="pt-1">
+              <a
+                href="#products"
+                data-open-page="products"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#163832] hover:bg-[#0B2B26] text-white text-xs font-semibold transition"
+              >
+                Shop now →
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <div className="rounded-3xl overflow-hidden border border-[#8EB69B]/40 aspect-[16/10] shadow-lg">
+              <img
+                src="/images/project-living.jpg"
+                alt="Best selling FormKalp luminaires"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. SPLIT FEATURE 2: NEW ARRIVAL (Left Image / Right Text) */}
+      <section className="py-10 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 order-2 lg:order-1">
+            <div className="rounded-3xl overflow-hidden border border-[#8EB69B]/40 aspect-[16/10] shadow-lg">
+              <img
+                src="/images/project-bonsai.jpg"
+                alt="New arrival sculptural objects"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
+            <h2
+              className="text-3xl sm:text-4xl font-semibold tracking-tight"
+              style={{ color: '#051F20', WebkitTextFillColor: '#051F20' }}
+            >
+              New{' '}
+              <span
+                className="italic font-serif font-normal"
+                style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+              >
+                Arrival
+              </span>
+            </h2>
+            <p
+              className="text-sm sm:text-base leading-relaxed max-w-md"
+              style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+            >
+              Introducing the Monolith Fluted Lamp and Cantilever Bookends — limited-run studio
+              editions engineered for quiet architectural interiors.
+            </p>
+            <div className="pt-1">
+              <a
+                href="#products"
+                data-open-page="products"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#163832] hover:bg-[#0B2B26] text-white text-xs font-semibold transition"
+              >
+                Shop now →
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. INSPIRATION GALLERY */}
+      <section className="py-12 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        <div className="flex items-end justify-between gap-4 mb-6">
+          <div>
+            <p
+              className="text-xs sm:text-sm font-medium"
+              style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+            >
+              Thoughtful, Precision-Crafted Ideas
+            </p>
+            <h2
+              className="text-2xl sm:text-3xl font-semibold tracking-tight"
+              style={{ color: '#051F20', WebkitTextFillColor: '#051F20' }}
+            >
+              and Inspiration ✦{' '}
+              <span
+                className="italic font-serif font-normal"
+                style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+              >
+                Gallery
+              </span>
+            </h2>
+          </div>
+          <a
+            href="#lazy-rchitect"
+            data-open-page="lazy-rchitect"
+            className="text-xs font-semibold text-[#163832] hover:text-[#051F20]"
+          >
+            View Portfolio →
+          </a>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          {GALLERY_ITEMS.map((item) => (
+            <div
+              key={item.label}
+              className="group relative aspect-[4/4] rounded-2xl overflow-hidden border border-[#8EB69B]/35"
+            >
+              <img
+                src={item.image}
+                alt={item.label}
+                loading="lazy"
+                className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#051F20]/80 via-transparent to-transparent" />
+              <span className="absolute bottom-3 left-3 right-3 text-xs font-medium text-white">
+                {item.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 7. RATING & REVIEWS CAROUSEL */}
+      <section className="py-12 px-4 sm:px-8 max-w-[1380px] mx-auto">
+        <div className="rounded-3xl bg-[#F7FBF8] border border-[#DAF1DE] p-6 sm:p-10">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-6 border-b border-[#DAF1DE]">
+            <div className="flex flex-wrap items-center gap-5">
+              <div className="text-4xl sm:text-5xl font-semibold text-[#051F20] tabular-nums">
+                4.9<span className="text-lg text-[#235347] font-normal">/5</span>
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-1">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <Star key={i} size={14} className="fill-[#163832] text-[#163832]" />
+                  ))}
+                </div>
+                <p className="text-xs text-[#235347] max-w-sm leading-relaxed">
+                  Verified reviews from architects, interior stylists, and collectors across India.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollReviewCarousel('left')}
+                aria-label="Scroll reviews left"
+                className="w-10 h-10 rounded-full bg-white border border-[#8EB69B]/50 shadow-sm flex items-center justify-center text-[#051F20] hover:bg-[#DAF1DE] transition"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollReviewCarousel('right')}
+                aria-label="Scroll reviews right"
+                className="w-10 h-10 rounded-full bg-white border border-[#8EB69B]/50 shadow-sm flex items-center justify-center text-[#051F20] hover:bg-[#DAF1DE] transition"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={reviewCarouselRef}
+            className="flex gap-5 overflow-x-auto scroll-smooth pb-2 no-scrollbar"
+          >
+            {REVIEWS.map((rev) => (
+              <div
+                key={rev.author}
+                className="shrink-0 w-[290px] sm:w-[330px] rounded-2xl bg-white border border-[#8EB69B]/35 p-6 flex flex-col justify-between gap-5 shadow-[0_4px_18px_rgba(5,31,32,0.03)] hover:border-[#163832] transition"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-0.5">
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <Star key={i} size={12} className="fill-[#163832] text-[#163832]" />
+                      ))}
+                    </div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#163832] bg-[#DAF1DE] px-2.5 py-0.5 rounded-full">
+                      Verified
+                    </span>
+                  </div>
+                  <p
+                    className="text-sm leading-relaxed"
+                    style={{ color: '#235347', WebkitTextFillColor: '#235347' }}
+                  >
+                    “{rev.quote}”
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 pt-3 border-t border-[#DAF1DE]">
+                  <div className="w-9 h-9 rounded-full bg-[#DAF1DE] text-[#051F20] text-xs font-bold flex items-center justify-center shrink-0">
+                    {rev.initials}
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-[#051F20]">{rev.author}</div>
+                    <div className="text-[11px] text-[#235347]">{rev.role}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. CLOSING SUSTAINABILITY & CRAFT STATEMENT */}
+      <section className="py-16 px-4 sm:px-8 max-w-[1100px] mx-auto text-center space-y-7">
+        <div className="flex items-center justify-center gap-3 max-w-lg mx-auto">
+          <img
+            src="/images/project-chair.jpg"
+            alt="Sculptural Chair"
+            className="w-28 h-20 sm:w-32 sm:h-24 rounded-2xl object-cover border border-[#8EB69B]/40 -rotate-3 shadow-md"
+          />
+          <img
+            src="/images/project-living.jpg"
+            alt="Architectural Living"
+            className="w-32 h-24 sm:w-40 sm:h-28 rounded-2xl object-cover border border-[#8EB69B]/40 shadow-lg z-10"
+          />
+          <img
+            src="/images/project-bonsai.jpg"
+            alt="Botanical Object"
+            className="w-28 h-20 sm:w-32 sm:h-24 rounded-2xl object-cover border border-[#8EB69B]/40 rotate-3 shadow-md"
+          />
+        </div>
+
+        <p
+          className="text-xl sm:text-2xl font-normal leading-relaxed max-w-2xl mx-auto"
+          style={{ color: '#051F20', WebkitTextFillColor: '#051F20' }}
+        >
+          Discover our commitment to{' '}
+          <span
+            className="italic font-serif font-semibold"
+            style={{ color: '#163832', WebkitTextFillColor: '#163832' }}
+          >
+            sustainable materials
+          </span>
+          , low-impact 3D fabrication, and{' '}
+          <span
+            className="italic font-serif font-semibold"
+            style={{ color: '#163832', WebkitTextFillColor: '#163832' }}
+          >
+            architectural craft
+          </span>{' '}
+          — all created for timeless spaces.
+        </p>
+      </section>
+    </div>
   );
 }

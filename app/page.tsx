@@ -1,5 +1,6 @@
 import LoaderAndControls from '@/components/LoaderAndControls';
 import Header from '@/components/Header';
+import AccountModals from '@/components/AccountModals';
 import HomeSection from '@/components/HomeSection';
 import FormLabSection from '@/components/FormLabSection';
 import LazyRchitectSection from '@/components/LazyRchitectSection';
@@ -24,6 +25,7 @@ export default function HomePage() {
       </main>
 
       <Footer />
+      <AccountModals />
     </>
   );
 }

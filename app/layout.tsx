@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import './globals.css';
 import ScriptsLoader from '@/components/ScriptsLoader';
+import { StoreProvider } from '@/context/StoreContext';
 
 export const metadata: Metadata = {
   title: 'FORMKALP — The Era of New Forms',
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#090909',
-  colorScheme: 'dark light',
+  themeColor: '#ffffff',
+  colorScheme: 'light',
 };
 
 export default function RootLayout({
@@ -24,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-theme="dark" className="theme-dark">
+    <html lang="en" data-theme="light" className="theme-light">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -35,9 +36,9 @@ export default function RootLayout({
         <link rel="preconnect" href="https://unpkg.com" />
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
       </head>
-      <body>
+      <body data-theme="light" className="theme-light">
         <Script src="/scripts/script-0.js" strategy="beforeInteractive" />
-        {children}
+        <StoreProvider>{children}</StoreProvider>
         <ScriptsLoader />
       </body>
     </html>

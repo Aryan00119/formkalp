@@ -40,7 +40,6 @@ export default function Footer() {
     <footer
       className="fk-luxury-footer"
       id="footer"
-      style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}
     >
       <div className="fk-footer-shell">
         <div className="fk-footer-top">
@@ -48,7 +47,7 @@ export default function Footer() {
             <div className="fk-footer-logo-row">
               <svg viewBox="0 0 40 40" width="24" height="24" aria-hidden="true">
                 <path d="M2 2h35L25 14H14v24H2z" fill="#ffffff" />
-                <path d="M17 17h15L17 32z" fill="#e63946" />
+                <path d="M17 17h15L17 32z" fill="#8EB69B" />
               </svg>
               <span className="fk-footer-brand-name">FORMKALP</span>
             </div>
@@ -62,7 +61,7 @@ export default function Footer() {
               <span className="fk-footer-dot" /> ACCEPTING 2026 COMMISSIONS
             </span>
             <a
-              href="#contact"
+              href="/#contact"
               className="fk-footer-cta-btn"
               onClick={(e) => navigateToHomeAnchor(e, 'contact')}
             >
@@ -75,18 +74,19 @@ export default function Footer() {
         <div className="fk-footer-grid">
           <div className="fk-footer-col">
             <span className="fk-footer-col-title">EXPLORE</span>
-            <a href="#home" data-open-page="home">Home</a>
-            <a href="#manifesto" data-open-page="manifesto">Manifesto</a>
-            <a href="#lazy-rchitect" data-open-page="lazy-rchitect">Architecture &amp; Interior</a>
-            <a href="#products" data-open-page="products">Products</a>
+            <a href="/#home" data-open-page="home">Home</a>
+            <a href="/#manifesto" data-open-page="manifesto">Manifesto</a>
+            <a href="/#lazy-rchitect" data-open-page="lazy-rchitect">Architecture &amp; Interior</a>
+            <a href="/#products" data-open-page="products">Products</a>
+            <a href="/admin">Admin Panel</a>
           </div>
 
           <div className="fk-footer-col">
             <span className="fk-footer-col-title">FORMLAB</span>
-            <a href="#formlab" data-open-page="formlab" data-open-tab="play">01 / STACK Arcade</a>
-            <a href="#formlab" data-open-page="formlab" data-open-tab="studio">02 / 3D Design Studio</a>
-            <a href="#formlab" data-open-page="formlab" data-open-tab="contour">03 / Contour Survey</a>
-            <a href="#formlab" data-open-page="formlab" data-open-tab="katha">04 / Katha Custom</a>
+            <a href="/#formlab" data-open-page="formlab" data-open-tab="play">01 / STACK Arcade</a>
+            <a href="/#formlab" data-open-page="formlab" data-open-tab="studio">02 / 3D Design Studio</a>
+            <a href="/#formlab" data-open-page="formlab" data-open-tab="contour">03 / Contour Survey</a>
+            <a href="/#formlab" data-open-page="formlab" data-open-tab="katha">04 / Katha Custom</a>
           </div>
 
           <div className="fk-footer-col">
@@ -99,9 +99,9 @@ export default function Footer() {
 
           <div className="fk-footer-col">
             <span className="fk-footer-col-title">CONNECT</span>
-            <a href="#contact" onClick={(e) => navigateToHomeAnchor(e, 'contact')}>Contact Studio ↗</a>
-            <a href="#works" onClick={(e) => navigateToHomeAnchor(e, 'works')}>Selected Works</a>
-            <a href="#testimonials" onClick={(e) => navigateToHomeAnchor(e, 'testimonials')}>Client Reviews</a>
+            <a href="/#contact" onClick={(e) => navigateToHomeAnchor(e, 'contact')}>Contact Studio ↗</a>
+            <a href="/#works" onClick={(e) => navigateToHomeAnchor(e, 'works')}>Selected Works</a>
+            <a href="/#testimonials" onClick={(e) => navigateToHomeAnchor(e, 'testimonials')}>Client Reviews</a>
             <a href="#top" onClick={scrollToTop}>Back to Top ↑</a>
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function Footer() {
 
         <div className="fk-footer-bottom">
           <span>© 2026 FORMKALP STUDIO · ALL RIGHTS RESERVED</span>
-          <span>GRID: 28°36&apos;N · 77°12&apos;E · CRAFT &amp; COMPUTATION</span>
+          <span>Make by Aryan Nair</span>
         </div>
       </div>
     </footer>

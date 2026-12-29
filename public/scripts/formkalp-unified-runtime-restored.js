@@ -368,7 +368,7 @@
 (()=>{
  'use strict';
  const root=document.getElementById('products');
- if(!root)return;
+ if(!root || root.dataset.reactStore==='true')return;
 
  /* 08.1 — Catalogue. Product names, variants and prices intentionally retained. */
  const catalog=[

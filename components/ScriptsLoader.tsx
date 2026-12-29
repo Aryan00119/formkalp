@@ -10,18 +10,15 @@ export default function ScriptsLoader() {
   const isLabRoute = pathname?.startsWith('/lab');
 
   useEffect(() => {
-    // 1. Sync theme on mount across both <html> and <body>
+    // 1. Lock white luxury theme across both <html> and <body>
     try {
-      const v = localStorage.getItem('formkalp-theme');
-      const isLight = (v === 'light' || v === 'day' || v === 'light-silver');
-      const mode = isLight ? 'light' : 'dark';
-      document.documentElement.classList.toggle('theme-light', isLight);
-      document.documentElement.classList.toggle('theme-dark', !isLight);
-      document.documentElement.setAttribute('data-theme', mode);
-      document.body.classList.toggle('theme-light', isLight);
-      document.body.classList.toggle('theme-dark', !isLight);
-      document.body.setAttribute('data-theme', mode);
-      document.documentElement.style.colorScheme = mode;
+      document.documentElement.classList.remove('theme-dark');
+      document.documentElement.classList.add('theme-light');
+      document.documentElement.setAttribute('data-theme', 'light');
+      document.body.classList.remove('theme-dark');
+      document.body.classList.add('theme-light');
+      document.body.setAttribute('data-theme', 'light');
+      document.documentElement.style.colorScheme = 'light';
     } catch (e) {}
 
     if (isLabRoute) return;
